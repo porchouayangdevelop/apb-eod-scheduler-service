@@ -2,8 +2,8 @@ import { Type, Static } from '@sinclair/typebox';
 
 const HealthSchema = Type.Object({
   status: Type.Union([
-    Type.Literal("healthly"),
-    Type.Literal("unhealthly"),
+    Type.Literal("healthy"),
+    Type.Literal("unhealthy"),
     Type.Literal("unknown"),
   ]),
   uptime: Type.Number({ minimum: 0 }),

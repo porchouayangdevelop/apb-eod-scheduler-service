@@ -11,11 +11,8 @@ export const businessDate = async () => {
 		
 		return rows[0].current;
 	} catch (error) {
+		throw error;
 	} finally {
 		if (connection) await connection.release();
 	}
 };
-
-// }
-
-// export default new business();

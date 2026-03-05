@@ -23,7 +23,7 @@ class server {
 		});
 		
 		const httpPort: number = appConfig.server.httpPort;
-		const httHost: string = appConfig.server.httpHost;
+		const httpHost: string = appConfig.server.httpHost;
 		
 		const gracefulServer = GracefulServer(app.server);
 		
@@ -42,11 +42,11 @@ class server {
 		try {
 			console.log(`CurrentDate: ${await businessDate()}`);
 			
-			await app.listen({port: httpPort, host: httHost});
-			app.log.info(`Server Starting on HTTP:${httHost}, PORT:${httpPort}`);
-			
+			await app.listen({port: httpPort, host: httpHost});
+			app.log.info(`Server Starting on HTTP:${httpHost}, PORT:${httpPort}`);
+
 			app.log.info(
-				`Swagger documentation support on http://${"10.2.6.142"}:${httpPort}/docs`
+				`Swagger documentation support on http://${httpHost}:${httpPort}/docs`
 			);
 			gracefulServer.setReady();
 		} catch (error) {
@@ -58,4 +58,7 @@ class server {
 
 const instanceServer = new server();
 
-instanceServer.startServer().then();
+instanceServer.startServer().catch((error) => {
+	console.error("Failed to start server:", error);
+	process.exit(1);
+});

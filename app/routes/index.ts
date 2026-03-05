@@ -32,11 +32,11 @@ export default async function Route(
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const healthData: Health = {
-          status: "healthly",
+          status: "healthy",
           uptime: process.uptime(),
           timestamp: new Date().toISOString(),
           message: "",
-          version: process.env.APP_VERSON || "1.0.0",
+          version: process.env.APP_VERSION || "1.0.0",
           environment: process.env.NODE_ENV as string,
           services: {
             database: {

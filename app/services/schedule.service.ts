@@ -2,20 +2,12 @@ import { storePool } from "./../config/dbConfig";
 import { FastifyInstance } from "fastify";
 import { AsyncTask, SimpleIntervalJob, ToadScheduler } from "toad-scheduler";
 import type { IBatch } from "../types/job";
-
-class ValidateError extends Error {
-  message: string;
-  constructor(message: string) {
-    super(message);
-    this.message = message;
-  }
-}
+import { ValidateError } from "../utils/validate.util";
 
 class ScheduleService {
   private app: FastifyInstance | null = null;
   private scheduler: ToadScheduler;
   private pendingBatData: Map<string, IBatch> = new Map();
-  // private pendingJobData:Map<string,AuthStoreData> = new Map();
 
   constructor(app: FastifyInstance) {
     this.app = app;
@@ -54,22 +46,9 @@ class ScheduleService {
       }
     );
 
-    
-    // @ts-ignore
-    const cronJob = new SimpleIntervalJob(
-      {
-        minutes: 5,
-      },
-      taskPromise,
-      {
-        id: "auto-store-job-1",
-      }
-    );
-
     this.app?.ready();
     this.scheduler.addSimpleIntervalJob(jobPromise);
-    // this.scheduler.addSimpleIntervalJob(cronJob);
-    this.app?.log.info("Auto store scheduler started - runs every 30 seconds");
+    this.app?.log.info("Auto store scheduler started - runs every 1 second");
   }
 
   public queueForStore(bat_num: string, data: IBatch): void {
@@ -83,7 +62,7 @@ class ScheduleService {
       start_time: data.start_time,
       end_time: data.end_time,
       usage_time: data.usage_time,
-      status:data.status,
+      status: data.status,
     });
   }
 
@@ -98,7 +77,7 @@ class ScheduleService {
 
       const stores = Array.from(this.pendingBatData.values());
       for (const data of stores) {
-        await this.storeToDatabase(data);
+        await this.storeToDatabaseWithConnection(connection, data);
       }
 
       await connection.commit();
@@ -113,14 +92,8 @@ class ScheduleService {
     }
   }
 
-  private async storeToDatabase(data: IBatch): Promise<void> {
-    let connection = await storePool.getConnection();
+  private async storeToDatabaseWithConnection(connection: any, data: IBatch): Promise<void> {
     try {
-      // const existsRecord = await connection.execute(
-      //   "select id from batch_schedule where id = ?",
-      //   [data.id]
-      // );
-
       await connection.execute(
         `insert into batch_schedule(bat_name,bat_num,bat_date,start_time,end_time,usage_time)
            value (?,?,?,?,?,?)`,
@@ -136,27 +109,26 @@ class ScheduleService {
     } catch (error: any) {
       this.app?.log.error({ error }, "error store to database");
       throw error;
-    } finally {
-      if (connection) await connection.release();
     }
   }
 
   public async getLatestData(id: number): Promise<IBatch | null> {
-    let connection = await storePool.getConnection();
     if (!id) {
-      throw new ValidateError("Error: something wrong");
+      throw new ValidateError("Error: id is required", "getLatestData");
     }
 
+    let connection;
     try {
+      connection = await storePool.getConnection();
       const result = await connection.execute(
-        `select *from  batch_schedule where id = ?`,
+        `select * from batch_schedule where id = ?`,
         [id]
       );
 
       return result.length > 0 ? result[0] : null;
     } catch (error: any) {
       this.app?.log.error("Error cause:", error.message);
-      throw error.message;
+      throw error;
     } finally {
       if (connection) await connection.release();
     }

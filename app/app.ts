@@ -11,7 +11,6 @@ import rateLimit from "@fastify/rate-limit";
 import path from "path";
 import {appConfig} from "./config/appConfig";
 import ScheduleService from "./services/schedule.service";
-import JobService from "./services/job.service";
 
 const buildApp = async (options: BuildOptions) => {
 	const defaultOptions: FastifyServerOptions = defaultOption;
@@ -87,27 +86,10 @@ const buildApp = async (options: BuildOptions) => {
 	
 	
 	const scheduleService = new ScheduleService(app);
-	const jobService = new JobService(app);
-	
-	scheduleService.queueForStore('20250901221033', {
-	  bat_name:'report',
-	  bat_num:'20250901221033',
-	  bat_date:'2025-09-01',
-	  start_time:'10:10:33 PM',
-	  end_time:'01:59:12 AM',
-	  usage_time:'03:48:39',
-	  status:''
-	})
-	
-	
+
 	app.decorate("scheduleService", scheduleService);
-	
-	await jobService.jobHistory('20250903');
-	const batch = await jobService.batchHistory('20250903');
-	
-	console.log(batch);
-	
-	
+
+
 	app.get(
 		"/api/v1/status",
 		async (_request: FastifyRequest, reply: FastifyReply) => {
@@ -132,10 +114,9 @@ const buildApp = async (options: BuildOptions) => {
 	
 	app.setErrorHandler(
 		(error: FastifyError, _request: FastifyRequest, reply: FastifyReply) => {
-			reply.status(error.statusCode || Number(500)).send({
-				statusCode: error?.statusCode || Number(500),
+			reply.status(error.statusCode || 500).send({
+				statusCode: error?.statusCode || 500,
 				error: error?.message,
-				stack: error?.stack,
 			});
 		}
 	);
